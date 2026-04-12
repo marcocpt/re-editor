@@ -910,6 +910,27 @@ class _CodeLineEditingControllerImpl extends ValueNotifier<CodeLineEditingValue>
   }
 
   @override
+  void appendText(String appended, {bool scrollToEnd = false}) {
+    if (appended.isEmpty) {
+      return;
+    }
+    runRevocableOp(() {
+      final int lastIndex = codeLines.length - 1;
+      final int lastOffset = codeLines[lastIndex].length;
+      _replaceRange(
+        appended,
+        CodeLineSelection.collapsed(index: lastIndex, offset: lastOffset),
+        false,
+      );
+    });
+    if (scrollToEnd) {
+      makePositionVisible(
+        CodeLinePosition(index: codeLines.length - 1, offset: codeLines.last.length),
+      );
+    }
+  }
+  
+  @override
   void replaceSelection(String replacement, [CodeLineSelection? range]) {
     runRevocableOp(() {
       _replaceRange(replacement, range);
@@ -1399,26 +1420,26 @@ class _CodeLineEditingControllerImpl extends ValueNotifier<CodeLineEditingValue>
             )
           );
         } else {
-        String forward = _codeTextAfter(selection.extent);
-        final int indentSizeInForward = _prefixWhitespaceCount(forward);
-        if (indentSizeInForward > 0 && indentSizeInForward % indent.length == 0) {
-          forward = forward.substring(indent.length);
-        } else {
-          // Delete the next character normally
-          final Characters characters = forward.characters;
-          forward = characters.skip(1).string;
+          String forward = _codeTextAfter(selection.extent);
+          final int indentSizeInForward = _prefixWhitespaceCount(forward);
+          if (indentSizeInForward > 0 && indentSizeInForward % indent.length == 0) {
+            forward = forward.substring(indent.length);
+          } else {
+            // Delete the next character normally
+            final Characters characters = forward.characters;
+            forward = characters.skip(1).string;
+          }
+          newCodeLines[selection.extentIndex] = extentLine.copyWith(
+            text: _codeTextBefore(selection.extent) + forward
+          );
+          value = value.copyWith(
+            codeLines: newCodeLines,
+            selection: CodeLineSelection.collapsed(
+              index: selection.extentIndex,
+              offset: selection.extentOffset
+            )
+          );
         }
-        newCodeLines[selection.extentIndex] = extentLine.copyWith(
-          text: _codeTextBefore(selection.extent) + forward
-        );
-        value = value.copyWith(
-          codeLines: newCodeLines,
-          selection: CodeLineSelection.collapsed(
-            index: selection.extentIndex,
-            offset: selection.extentOffset
-          )
-        );
-      }
       }
     } else {
       _deleteSelection();
@@ -1760,7 +1781,11 @@ class _CodeLineEditingControllerImpl extends ValueNotifier<CodeLineEditingValue>
     }
   }
 
-  void _replaceRange(String replacement, [CodeLineSelection? range]) {
+  void _replaceRange(
+    String replacement, [
+    CodeLineSelection? range,
+    bool shouldMakeCursorCenterIfInvisible = true,
+  ]) {
     range ??= selection;
     if (replacement.isEmpty && range.isCollapsed) {
       return;
@@ -1802,7 +1827,9 @@ class _CodeLineEditingControllerImpl extends ValueNotifier<CodeLineEditingValue>
         affinity: range.extentAffinity
       )
     );
-    makeCursorCenterIfInvisible();
+    if (shouldMakeCursorCenterIfInvisible) {
+      makeCursorCenterIfInvisible();
+    }
   }
 
   void _replaceAll(Pattern pattern, String replacement) {
@@ -2473,6 +2500,11 @@ class _CodeLineEditingControllerDelegate implements CodeLineEditingController {
   @override
   void replaceSelection(String replacement, [CodeLineSelection? selection]) {
     _delegate.replaceSelection(replacement, selection);
+  }
+
+  @override
+  void appendText(String appended, {bool scrollToEnd = false}) {
+    _delegate.appendText(appended, scrollToEnd: scrollToEnd);
   }
 
   @override

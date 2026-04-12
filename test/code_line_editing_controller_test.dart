@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('CodeLineEditingController constructor ', () {
     test('`CodeLineEditingController()`', () {
       {
@@ -2641,6 +2641,122 @@ void main() {
           offset: 3
         ));
       }
+    });
+
+    test('`appendText()`', () {
+      {
+        final CodeLineEditingController controller = CodeLineEditingController.fromText('line-1');
+
+        controller.appendText('\nline-2');
+
+        expect(controller.text, 'line-1\nline-2');
+        expect(controller.codeLines, CodeLines.of(const [
+          CodeLine('line-1'),
+          CodeLine('line-2'),
+        ]));
+        expect(controller.lineCount, 2);
+        expect(controller.canUndo, true);
+
+        controller.undo();
+
+        expect(controller.text, 'line-1');
+        expect(controller.canRedo, true);
+      }
+      {
+        final CodeLineEditingController controller = CodeLineEditingController.fromText('line-1');
+
+        controller.appendText('');
+
+        expect(controller.text, 'line-1');
+        expect(controller.lineCount, 1);
+        expect(controller.canUndo, false);
+      }
+      {
+        final CodeLineEditingController controller = CodeLineEditingController.fromText('line-1');
+
+        controller.appendText('\nline-2', scrollToEnd: true);
+
+        expect(controller.text, 'line-1\nline-2');
+        expect(controller.lineCount, 2);
+      }
+    });
+
+    testWidgets('`appendText(scrollToEnd: true)` scrolls viewport to end', (WidgetTester tester) async {
+      final CodeLineEditingController controller = CodeLineEditingController.fromText(
+        List<String>.generate(40, (int index) => 'line-$index').join('\n'),
+      );
+      final CodeScrollController scrollController = CodeScrollController();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 320,
+              height: 120,
+              child: CodeEditor(
+                controller: controller,
+                scrollController: scrollController,
+                readOnly: true,
+                showCursorWhenReadOnly: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(scrollController.verticalScroller.offset, 0);
+
+      controller.appendText('\nline-40', scrollToEnd: true);
+
+      await tester.pump();
+      await tester.pump();
+
+      expect(scrollController.verticalScroller.offset, greaterThan(0));
+      expect(
+        scrollController.verticalScroller.offset,
+        closeTo(scrollController.verticalScroller.position.maxScrollExtent, 1),
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 200));
+    });
+
+    testWidgets('`appendText(scrollToEnd: false)` keeps current viewport', (WidgetTester tester) async {
+      final CodeLineEditingController controller = CodeLineEditingController.fromText(
+        List<String>.generate(40, (int index) => 'line-$index').join('\n'),
+      );
+      final CodeScrollController scrollController = CodeScrollController();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 320,
+              height: 120,
+              child: CodeEditor(
+                controller: controller,
+                scrollController: scrollController,
+                readOnly: true,
+                showCursorWhenReadOnly: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(scrollController.verticalScroller.offset, 0);
+
+      controller.appendText('\nline-40');
+
+      await tester.pump();
+      await tester.pump();
+
+      expect(scrollController.verticalScroller.offset, 0);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 200));
     });
 
     test('`applyNewLine()`', () {

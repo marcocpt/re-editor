@@ -296,6 +296,12 @@ abstract class CodeLineEditingController extends ValueNotifier<CodeLineEditingVa
   /// Transpose characters.
   void transposeCharacters();
 
+  /// Appends [appended] to the end of the editor content.
+  ///
+  /// When [scrollToEnd] is true, the editor viewport is moved to keep
+  /// the appended end visible; otherwise it keeps the current viewport.
+  void appendText(String appended, {bool scrollToEnd = false});
+
   /// Replace the selected code with a new string [replacement].
   void replaceSelection(String replacement, [CodeLineSelection? selection]);
 
