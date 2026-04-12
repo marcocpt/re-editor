@@ -2456,6 +2456,23 @@ void main() {
           offset: 3
         ));
         // Rest code lines
+        controller.codeLines = CodeLines.of(const [
+          CodeLine('abc{}123')
+        ]);
+        // Delete the {} at same time and keep trailing content
+        controller.selection = const CodeLineSelection.collapsed(
+          index: 0,
+          offset: 4
+        );
+        controller.deleteForward();
+        expect(controller.codeLines, CodeLines.of(const [
+          CodeLine('abc123')
+        ]));
+        expect(controller.selection, const CodeLineSelection.collapsed(
+          index: 0,
+          offset: 3
+        ));
+        // Rest code lines
         controller.codeLines = CodeLines.of([
           CodeLine('${controller.options.indent}${controller.options.indent}abc')
         ]);

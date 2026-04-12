@@ -1385,6 +1385,20 @@ class _CodeLineEditingControllerImpl extends ValueNotifier<CodeLineEditingValue>
         );
       } else {
         final CodeLines newCodeLines = CodeLines.from(codeLines);
+        if (_isWrapedByClosureSymbol(extentLine.text, selection.extentOffset)) {
+          // Delete left and right closure symbols at same time, like this:
+          // abc{|}123 -> abc123
+          newCodeLines[selection.extentIndex] = extentLine.copyWith(
+            text: extentLine.substring(0, selection.extentOffset - 1) + extentLine.substring(selection.extentOffset + 1)
+          );
+          value = value.copyWith(
+            codeLines: newCodeLines,
+            selection: CodeLineSelection.collapsed(
+              index: selection.extentIndex,
+              offset: selection.extentOffset - 1
+            )
+          );
+        } else {
         String forward = _codeTextAfter(selection.extent);
         final int indentSizeInForward = _prefixWhitespaceCount(forward);
         if (indentSizeInForward > 0 && indentSizeInForward % indent.length == 0) {
@@ -1404,6 +1418,7 @@ class _CodeLineEditingControllerImpl extends ValueNotifier<CodeLineEditingValue>
             offset: selection.extentOffset
           )
         );
+      }
       }
     } else {
       _deleteSelection();
