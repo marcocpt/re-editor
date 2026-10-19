@@ -70,6 +70,9 @@ class _CodeInputController extends ChangeNotifier implements DeltaTextInputClien
     _autocompleteSymbols = value;
   }
 
+  @override
+  bool onFocusReceived() => false;
+
   set value(CodeLineEditingValue value) {
     _controller.value = value;
   }
